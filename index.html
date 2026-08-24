@@ -23,20 +23,18 @@
         .header { text-align: center; background: rgba(255, 255, 255, 0.95); padding: 20px; border-radius: 20px; box-shadow: 0 8px 20px rgba(255, 182, 193, 0.3); margin-bottom: 25px; border: 3px dashed var(--pink-pastel); }
         .header h1 { color: #d16e8d; margin: 0; font-size: 28px; }
         
-        /* การ์ดสรุปผล */
-        .summary-cards { display: flex; gap: 20px; margin-bottom: 25px; justify-content: space-between; }
-        .card { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; text-align: center; box-shadow: 0 6px 15px rgba(0,0,0,0.05); transition: transform 0.3s; }
+        .summary-cards { display: flex; gap: 20px; margin-bottom: 25px; justify-content: space-between; flex-wrap: wrap; }
+        .card { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; min-width: 200px; text-align: center; box-shadow: 0 6px 15px rgba(0,0,0,0.05); transition: transform 0.3s; }
         .card:hover { transform: translateY(-5px); }
         .card h3 { margin: 0; font-size: 18px; color: #8a7a82; }
         .card .number { font-size: 36px; font-weight: bold; margin: 10px 0; }
         .card-1 { border-bottom: 5px solid var(--blue-pastel); } .card-2 { border-bottom: 5px solid var(--green-pastel); } .card-3 { border-bottom: 5px solid var(--pink-pastel); }
 
-        /* กราฟ */
-        .charts-container { display: flex; gap: 20px; margin-bottom: 15px; }
-        .chart-box { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; box-shadow: 0 6px 15px rgba(0,0,0,0.05); text-align: center; }
+        .charts-container { display: flex; gap: 20px; margin-bottom: 15px; flex-wrap: wrap; }
+        .chart-box { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; min-width: 300px; box-shadow: 0 6px 15px rgba(0,0,0,0.05); text-align: center; }
         .chart-box h3 { color: #d16e8d; margin-top: 0; }
+        .chart-hint { font-size: 13px; color: #aaa; margin-bottom: 10px; }
 
-        /* ปุ่มดูรายชื่อผู้เข้าอบรม */
         .training-buttons { display: flex; gap: 10px; justify-content: center; margin-bottom: 25px; flex-wrap: wrap; }
         .btn-view { padding: 10px 20px; border: none; border-radius: 20px; font-family: 'Kanit'; font-weight: 500; cursor: pointer; transition: all 0.3s; font-size: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .btn-view:hover { transform: translateY(-3px); }
@@ -45,7 +43,6 @@
         .btn-mentor { background: var(--green-pastel); color: #3b5c16; }
         .btn-successor { background: var(--yellow-pastel); color: #8a6c1c; }
 
-        /* ตาราง */
         .table-container { background: var(--card-bg); border-radius: 20px; padding: 20px; box-shadow: 0 6px 15px rgba(0,0,0,0.05); overflow-x: auto; margin-bottom: 30px;}
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;}
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ffe1e8; }
@@ -58,7 +55,6 @@
         .btn-edit { background: #ffc8dd; border: none; padding: 6px 12px; border-radius: 10px; cursor: pointer; font-family: 'Kanit'; color: #7a3e4a; font-weight: 500; }
         .btn-edit:hover { background: #ffb6c1; }
 
-        /* Modal (Pop-up) */
         .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); justify-content: center; align-items: center; }
         .modal-content { background-color: #fff; padding: 25px; border-radius: 20px; width: 90%; max-width: 500px; border: 3px solid var(--pink-pastel); position: relative; animation: popIn 0.3s ease; }
         @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -66,7 +62,6 @@
         .close-btn:hover { color: #d16e8d; }
         .modal-list-item { padding: 10px; border-bottom: 1px dashed #ffb6c1; }
         
-        /* ฟอร์มแก้ไข */
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-weight: 500; margin-bottom: 5px; color: #d16e8d;}
         .form-group select, .form-group input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ffb6c1; font-family: 'Kanit'; box-sizing: border-box;}
@@ -108,6 +103,7 @@
         </div>
         <div class="chart-box">
             <h3>🎓 สถิติการผ่านการฝึกอบรมบุคลากร</h3>
+            <div class="chart-hint">👆 (สามารถคลิกที่แท่งกราฟเพื่อดูรายชื่อได้เลย)</div>
             <canvas id="trainingChart"></canvas>
         </div>
     </div>
@@ -194,7 +190,6 @@
 </div>
 
 <script>
-    // 1. ข้อมูลตั้งต้น (อ้างอิงจากไฟล์ Excel ของคุณเป๊ะๆ)
     const defaultData = [
         {"id": 1, "name": "นฤมล ทองเสม", "level": "Competency level 5", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": false, "mentor": false, "successor": true},
         {"id": 2, "name": "ชัญภร ยินยอม", "level": "Competency level 5", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": true, "mentor": false, "successor": true},
@@ -219,10 +214,7 @@
         {"id": 21, "name": "วรัญญา ศรีมณี", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false}
     ];
 
-    // โหลดข้อมูลจาก LocalStorage (ถ้ามี) หรือใช้ข้อมูลตั้งต้น
     let nursesData = JSON.parse(localStorage.getItem('nursesData_app')) || defaultData;
-
-    // เตรียมตัวแปรสำหรับกราฟ
     let compChartInstance, trainChartInstance;
 
     function initApp() {
@@ -231,7 +223,6 @@
         initCharts();
     }
 
-    // 2. อัปเดตตัวเลขในการ์ดสรุปผล
     function updateDashboardCards() {
         document.getElementById('totalCount').innerText = nursesData.length;
         let upCount = nursesData.filter(n => n.status === "ได้ปรับเลื่อนสมรรถนะ").length;
@@ -239,14 +230,12 @@
         document.getElementById('sameCount').innerText = nursesData.length - upCount;
     }
 
-    // 3. วาดตารางข้อมูล
     function renderTable() {
         const tbody = document.querySelector('#nurseTable tbody');
         tbody.innerHTML = '';
         nursesData.forEach((nurse, index) => {
             const statusBadge = nurse.status === 'ได้ปรับเลื่อนสมรรถนะ' ? `<span class="badge-up">✨ ปรับเลื่อน</span>` : `<span class="badge-same">📌 สมรรถนะเดิม</span>`;
             
-            // ป้ายการอบรม
             let trainHtml = '';
             trainHtml += `<span class="badge-train ${nurse.preceptor ? 'active' : ''}">Preceptor</span>`;
             trainHtml += `<span class="badge-train ${nurse.clinical ? 'active' : ''}">ครูคลินิก</span>`;
@@ -266,11 +255,8 @@
         });
     }
 
-    // 4. การจัดการกราฟ
     function getChartData() {
-        // นับสมรรถนะ
         let levels = { 'Competency level 1': 0, 'Competency level 2': 0, 'Competency level 3': 0, 'Competency level 4': 0, 'Competency level 4 อายุงาน > 10 ปี': 0, 'Competency level 5': 0 };
-        // นับการอบรม
         let trains = { preceptor: 0, clinical: 0, mentor: 0, successor: 0 };
 
         nursesData.forEach(n => {
@@ -280,14 +266,13 @@
             if(n.mentor) trains.mentor++;
             if(n.successor) trains.successor++;
         });
-
         return { levels, trains };
     }
 
     function initCharts() {
         const data = getChartData();
         
-        // กราฟสมรรถนะ
+        // --- กราฟโดนัท (สมรรถนะ) ---
         const ctxComp = document.getElementById('compChart').getContext('2d');
         compChartInstance = new Chart(ctxComp, {
             type: 'doughnut',
@@ -302,7 +287,7 @@
             options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
         });
 
-        // กราฟอบรม
+        // --- กราฟแท่ง (ประวัติอบรม) + เพิ่มฟังก์ชันคลิกที่แท่งกราฟ ---
         const ctxTrain = document.getElementById('trainingChart').getContext('2d');
         trainChartInstance = new Chart(ctxTrain, {
             type: 'bar',
@@ -315,7 +300,34 @@
                     borderRadius: 10
                 }]
             },
-            options: { responsive: true, scales: { y: { beginAtZero: true, max: 25 } }, plugins: { legend: { display: false } } }
+            options: { 
+                responsive: true, 
+                scales: { y: { beginAtZero: true, max: 25 } }, 
+                plugins: { legend: { display: false } },
+                
+                // 1. เปลี่ยน Cursor ให้เป็นนิ้วชี้เวลาเอาเมาส์วางที่แท่งกราฟ
+                onHover: (event, chartElement) => {
+                    event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
+                },
+                
+                // 2. ดักจับเหตุการณ์เมื่อคลิกที่กราฟ
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const clickedIndex = elements[0].index; // เช็คว่าคลิกแท่งที่เท่าไหร่ (0-3)
+                        
+                        const trainingTypes = ['preceptor', 'clinical', 'mentor', 'successor'];
+                        const trainingTitles = [
+                            '🌟 ผู้ผ่านการอบรม Preceptor',
+                            '🌟 ผู้ผ่านการอบรม ครูคลินิก',
+                            '🌟 ผู้ผ่านการอบรม Mentor',
+                            '🌟 ผู้ผ่านการอบรม Successor'
+                        ];
+                        
+                        // เรียกฟังก์ชันเปิด Pop-up รายชื่อ
+                        showTrainingList(trainingTypes[clickedIndex], trainingTitles[clickedIndex]);
+                    }
+                }
+            }
         });
     }
 
@@ -328,12 +340,10 @@
         trainChartInstance.update();
     }
 
-    // 5. การจัดการ Modal
     function closeModal(modalId) {
         document.getElementById(modalId).style.display = "none";
     }
 
-    // แสดงรายชื่อคนอบรม
     function showTrainingList(type, title) {
         document.getElementById('listModalTitle').innerText = title;
         const body = document.getElementById('listModalBody');
@@ -351,7 +361,6 @@
         document.getElementById('listModal').style.display = "flex";
     }
 
-    // เปิดฟอร์มแก้ไข
     function openEditModal(id) {
         const nurse = nursesData.find(n => n.id === id);
         if(!nurse) return;
@@ -369,7 +378,6 @@
         document.getElementById('editModal').style.display = "flex";
     }
 
-    // บันทึกการแก้ไข
     function saveEdit(e) {
         e.preventDefault();
         const id = parseInt(document.getElementById('editId').value);
@@ -383,10 +391,8 @@
             nursesData[index].mentor = document.getElementById('chkMentor').checked;
             nursesData[index].successor = document.getElementById('chkSuccessor').checked;
 
-            // บันทึกลง LocalStorage
             localStorage.setItem('nursesData_app', JSON.stringify(nursesData));
             
-            // อัปเดตหน้าจอ
             renderTable();
             updateDashboardCards();
             refreshCharts();
@@ -395,13 +401,11 @@
         }
     }
 
-    // ปิด Modal เมื่อคลิกพื้นที่ว่างข้างนอก
     window.onclick = function(event) {
         if (event.target == document.getElementById('listModal')) closeModal('listModal');
         if (event.target == document.getElementById('editModal')) closeModal('editModal');
     }
 
-    // เริ่มทำงานเมื่อเปิดหน้าเว็บ
     window.onload = initApp;
 </script>
 

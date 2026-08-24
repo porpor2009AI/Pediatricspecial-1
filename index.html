@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏥 Dashboard สมรรถนะพยาบาลกุมารเวชพิเศษ 🧸</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #fff0f5; 
+            --card-bg: #ffffff;
+            --text-main: #6b5b63;
+            --pink-pastel: #ffb6c1;
+            --blue-pastel: #a2d2ff;
+            --green-pastel: #b5e48c;
+            --yellow-pastel: #fdf0d5;
+            --purple-pastel: #cdb4db;
+        }
+
+        body { font-family: 'Kanit', sans-serif; background-color: var(--bg-color); background-image: radial-gradient(#ffd1dc 1px, transparent 1px); background-size: 20px 20px; margin: 0; padding: 20px; color: var(--text-main); }
+        .container { max-width: 1100px; margin: auto; }
+        .header { text-align: center; background: rgba(255, 255, 255, 0.95); padding: 20px; border-radius: 20px; box-shadow: 0 8px 20px rgba(255, 182, 193, 0.3); margin-bottom: 25px; border: 3px dashed var(--pink-pastel); }
+        .header h1 { color: #d16e8d; margin: 0; font-size: 28px; }
+        
+        /* การ์ดสรุปผล */
+        .summary-cards { display: flex; gap: 20px; margin-bottom: 25px; justify-content: space-between; }
+        .card { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; text-align: center; box-shadow: 0 6px 15px rgba(0,0,0,0.05); transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { margin: 0; font-size: 18px; color: #8a7a82; }
+        .card .number { font-size: 36px; font-weight: bold; margin: 10px 0; }
+        .card-1 { border-bottom: 5px solid var(--blue-pastel); } .card-2 { border-bottom: 5px solid var(--green-pastel); } .card-3 { border-bottom: 5px solid var(--pink-pastel); }
+
+        /* กราฟ */
+        .charts-container { display: flex; gap: 20px; margin-bottom: 15px; }
+        .chart-box { background: var(--card-bg); border-radius: 20px; padding: 20px; flex: 1; box-shadow: 0 6px 15px rgba(0,0,0,0.05); text-align: center; }
+        .chart-box h3 { color: #d16e8d; margin-top: 0; }
+
+        /* ปุ่มดูรายชื่อผู้เข้าอบรม */
+        .training-buttons { display: flex; gap: 10px; justify-content: center; margin-bottom: 25px; flex-wrap: wrap; }
+        .btn-view { padding: 10px 20px; border: none; border-radius: 20px; font-family: 'Kanit'; font-weight: 500; cursor: pointer; transition: all 0.3s; font-size: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-view:hover { transform: translateY(-3px); }
+        .btn-preceptor { background: var(--blue-pastel); color: #2b4c6f; }
+        .btn-clinical { background: var(--pink-pastel); color: #7a3e4a; }
+        .btn-mentor { background: var(--green-pastel); color: #3b5c16; }
+        .btn-successor { background: var(--yellow-pastel); color: #8a6c1c; }
+
+        /* ตาราง */
+        .table-container { background: var(--card-bg); border-radius: 20px; padding: 20px; box-shadow: 0 6px 15px rgba(0,0,0,0.05); overflow-x: auto; margin-bottom: 30px;}
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;}
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ffe1e8; }
+        th { background-color: #ffc8dd; color: #5a4b4b; }
+        tr:hover { background-color: #fff0f5; }
+        .badge-up { background: #d4edda; color: #155724; padding: 4px 10px; border-radius: 12px; }
+        .badge-same { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; }
+        .badge-train { background: #e2e3e5; color: #383d41; padding: 2px 8px; border-radius: 8px; font-size: 12px; margin-right: 4px; display: inline-block; margin-bottom: 2px;}
+        .badge-train.active { background: var(--purple-pastel); color: #4a3857; }
+        .btn-edit { background: #ffc8dd; border: none; padding: 6px 12px; border-radius: 10px; cursor: pointer; font-family: 'Kanit'; color: #7a3e4a; font-weight: 500; }
+        .btn-edit:hover { background: #ffb6c1; }
+
+        /* Modal (Pop-up) */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); justify-content: center; align-items: center; }
+        .modal-content { background-color: #fff; padding: 25px; border-radius: 20px; width: 90%; max-width: 500px; border: 3px solid var(--pink-pastel); position: relative; animation: popIn 0.3s ease; }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .close-btn { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #aaa; }
+        .close-btn:hover { color: #d16e8d; }
+        .modal-list-item { padding: 10px; border-bottom: 1px dashed #ffb6c1; }
+        
+        /* ฟอร์มแก้ไข */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 5px; color: #d16e8d;}
+        .form-group select, .form-group input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ffb6c1; font-family: 'Kanit'; box-sizing: border-box;}
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 15px; }
+        .checkbox-group label { display: flex; align-items: center; gap: 5px; font-weight: 400; color: #5a4b4b;}
+        .btn-save { background: var(--green-pastel); border: none; padding: 10px 20px; width: 100%; border-radius: 10px; font-family: 'Kanit'; font-weight: bold; color: #3b5c16; cursor: pointer; font-size: 16px; margin-top: 10px;}
+        .btn-save:hover { background: #a0d176; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>👩‍⚕️ Dashboard สมรรถนะพยาบาลกุมารเวชพิเศษ 🍼✨</h1>
+        <p>สรุปข้อมูลภาพรวมของบุคลากรและการฝึกอบรม (สามารถคลิกแก้ไขข้อมูลในตารางได้)</p>
+    </div>
+
+    <!-- การ์ดสรุป -->
+    <div class="summary-cards">
+        <div class="card card-1">
+            <h3>🧸 พยาบาลทั้งหมด</h3>
+            <div class="number" id="totalCount" style="color: #63a4ff;">0</div><p>คน</p>
+        </div>
+        <div class="card card-2">
+            <h3>📈 ได้เลื่อนสมรรถนะ (ปีนี้)</h3>
+            <div class="number" id="upCount" style="color: #52b788;">0</div><p>คน</p>
+        </div>
+        <div class="card card-3">
+            <h3>🩺 คงสมรรถนะเดิม</h3>
+            <div class="number" id="sameCount" style="color: #e5989b;">0</div><p>คน</p>
+        </div>
+    </div>
+
+    <!-- กราฟ -->
+    <div class="charts-container">
+        <div class="chart-box" style="max-width: 45%;">
+            <h3>📊 ระดับสมรรถนะ (Competency Level)</h3>
+            <canvas id="compChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h3>🎓 สถิติการผ่านการฝึกอบรมบุคลากร</h3>
+            <canvas id="trainingChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ปุ่มดูรายชื่ออบรม -->
+    <div class="training-buttons">
+        <button class="btn-view btn-preceptor" onclick="showTrainingList('preceptor', '🌟 ผู้ผ่านการอบรม Preceptor')">ดูรายชื่อ Preceptor</button>
+        <button class="btn-view btn-clinical" onclick="showTrainingList('clinical', '🌟 ผู้ผ่านการอบรม ครูคลินิก')">ดูรายชื่อ ครูคลินิก</button>
+        <button class="btn-view btn-mentor" onclick="showTrainingList('mentor', '🌟 ผู้ผ่านการอบรม Mentor')">ดูรายชื่อ Mentor</button>
+        <button class="btn-view btn-successor" onclick="showTrainingList('successor', '🌟 ผู้ผ่านการอบรม Successor')">ดูรายชื่อ Successor</button>
+    </div>
+
+    <!-- ตาราง -->
+    <div class="table-container">
+        <h3 style="color: #d16e8d; margin-top: 0;">📋 รายชื่อบุคลากรพยาบาล (คลิกเพื่อแก้ไข)</h3>
+        <table id="nurseTable">
+            <thead>
+                <tr>
+                    <th>ลำดับ</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>ระดับสมรรถนะ</th>
+                    <th>สถานะการเลื่อนขั้น</th>
+                    <th>ประวัติการอบรม</th>
+                    <th>จัดการ</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- เติมด้วย JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal สำหรับแสดงรายชื่อผู้ผ่านการอบรม -->
+<div id="listModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('listModal')">&times;</span>
+        <h3 id="listModalTitle" style="color: #d16e8d; margin-top: 0;">รายชื่อ</h3>
+        <div id="listModalBody" style="max-height: 300px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<!-- Modal สำหรับแก้ไขข้อมูลพยาบาล -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('editModal')">&times;</span>
+        <h3 style="color: #d16e8d; margin-top: 0;">✏️ แก้ไขข้อมูลบุคลากร</h3>
+        <form id="editForm" onsubmit="saveEdit(event)">
+            <input type="hidden" id="editId">
+            <div class="form-group">
+                <label>ชื่อ-นามสกุล:</label>
+                <input type="text" id="editName" disabled style="background: #f4f4f4;">
+            </div>
+            <div class="form-group">
+                <label>ระดับสมรรถนะ (Competency Level):</label>
+                <select id="editLevel">
+                    <option value="Competency level 1">Competency level 1</option>
+                    <option value="Competency level 2">Competency level 2</option>
+                    <option value="Competency level 3">Competency level 3</option>
+                    <option value="Competency level 4">Competency level 4</option>
+                    <option value="Competency level 4 อายุงาน > 10 ปี">Competency level 4 อายุงาน > 10 ปี</option>
+                    <option value="Competency level 5">Competency level 5</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>สถานะในปีนี้:</label>
+                <select id="editStatus">
+                    <option value="สมรรถนะเดิม">คงสมรรถนะเดิม</option>
+                    <option value="ได้ปรับเลื่อนสมรรถนะ">ได้ปรับเลื่อนสมรรถนะ</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ประวัติการฝึกอบรม:</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" id="chkPreceptor"> Preceptor</label>
+                    <label><input type="checkbox" id="chkClinical"> ครูคลินิก</label>
+                    <label><input type="checkbox" id="chkMentor"> Mentor</label>
+                    <label><input type="checkbox" id="chkSuccessor"> Successor</label>
+                </div>
+            </div>
+            <button type="submit" class="btn-save">💾 บันทึกข้อมูล</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 1. ข้อมูลตั้งต้น (อ้างอิงจากไฟล์ Excel ของคุณเป๊ะๆ)
+    const defaultData = [
+        {"id": 1, "name": "นฤมล ทองเสม", "level": "Competency level 5", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": false, "mentor": false, "successor": true},
+        {"id": 2, "name": "ชัญภร ยินยอม", "level": "Competency level 5", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": true, "mentor": false, "successor": true},
+        {"id": 3, "name": "พัชรี พารา", "level": "Competency level 4 อายุงาน > 10 ปี", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": false, "mentor": false, "successor": true},
+        {"id": 4, "name": "กัณญาพัชร์ ผลสมบุญ", "level": "Competency level 4 อายุงาน > 10 ปี", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": true, "mentor": false, "successor": true},
+        {"id": 5, "name": "อริษา ลาสิงห์", "level": "Competency level 4 อายุงาน > 10 ปี", "status": "สมรรถนะเดิม", "preceptor": true, "clinical": false, "mentor": true, "successor": true},
+        {"id": 6, "name": "จิตติมา ทองเพ็ง", "level": "Competency level 4", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 7, "name": "กนกวัณย์ บัวแช่ม", "level": "Competency level 4", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 8, "name": "อมรทิพย์ เพ็งสวรรค์", "level": "Competency level 4", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 9, "name": "นัชวรรณ ช้างหัวหน้า", "level": "Competency level 3", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 10, "name": "พิมพ์พร ชวลิตวรานนท์", "level": "Competency level 3", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 11, "name": "จินตพร ปภูสะโร", "level": "Competency level 3", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": true, "successor": false},
+        {"id": 12, "name": "ดวงกมล จักรพงษ์", "level": "Competency level 2", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 13, "name": "วรัญญา วิชัยคำมาตย์", "level": "Competency level 2", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 14, "name": "ชนาภัทร ตรีทิพย์ศุภมงคล", "level": "Competency level 2", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 15, "name": "กมลชนก ผดุงศรี", "level": "Competency level 2", "status": "ได้ปรับเลื่อนสมรรถนะ", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 16, "name": "ธิดารัตน์ แสนจันทร์", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 17, "name": "พัชชา นวลงาม", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 18, "name": "ณัฐนพิน หลักชัย", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 19, "name": "ณิชากร คงเจริญถิ่น", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 20, "name": "สิริยากร ไชมาลี", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false},
+        {"id": 21, "name": "วรัญญา ศรีมณี", "level": "Competency level 1", "status": "สมรรถนะเดิม", "preceptor": false, "clinical": false, "mentor": false, "successor": false}
+    ];
+
+    // โหลดข้อมูลจาก LocalStorage (ถ้ามี) หรือใช้ข้อมูลตั้งต้น
+    let nursesData = JSON.parse(localStorage.getItem('nursesData_app')) || defaultData;
+
+    // เตรียมตัวแปรสำหรับกราฟ
+    let compChartInstance, trainChartInstance;
+
+    function initApp() {
+        renderTable();
+        updateDashboardCards();
+        initCharts();
+    }
+
+    // 2. อัปเดตตัวเลขในการ์ดสรุปผล
+    function updateDashboardCards() {
+        document.getElementById('totalCount').innerText = nursesData.length;
+        let upCount = nursesData.filter(n => n.status === "ได้ปรับเลื่อนสมรรถนะ").length;
+        document.getElementById('upCount').innerText = upCount;
+        document.getElementById('sameCount').innerText = nursesData.length - upCount;
+    }
+
+    // 3. วาดตารางข้อมูล
+    function renderTable() {
+        const tbody = document.querySelector('#nurseTable tbody');
+        tbody.innerHTML = '';
+        nursesData.forEach((nurse, index) => {
+            const statusBadge = nurse.status === 'ได้ปรับเลื่อนสมรรถนะ' ? `<span class="badge-up">✨ ปรับเลื่อน</span>` : `<span class="badge-same">📌 สมรรถนะเดิม</span>`;
+            
+            // ป้ายการอบรม
+            let trainHtml = '';
+            trainHtml += `<span class="badge-train ${nurse.preceptor ? 'active' : ''}">Preceptor</span>`;
+            trainHtml += `<span class="badge-train ${nurse.clinical ? 'active' : ''}">ครูคลินิก</span>`;
+            trainHtml += `<span class="badge-train ${nurse.mentor ? 'active' : ''}">Mentor</span>`;
+            trainHtml += `<span class="badge-train ${nurse.successor ? 'active' : ''}">Successor</span>`;
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${nurse.name}</td>
+                    <td>${nurse.level}</td>
+                    <td>${statusBadge}</td>
+                    <td>${trainHtml}</td>
+                    <td><button class="btn-edit" onclick="openEditModal(${nurse.id})">✏️ แก้ไข</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    // 4. การจัดการกราฟ
+    function getChartData() {
+        // นับสมรรถนะ
+        let levels = { 'Competency level 1': 0, 'Competency level 2': 0, 'Competency level 3': 0, 'Competency level 4': 0, 'Competency level 4 อายุงาน > 10 ปี': 0, 'Competency level 5': 0 };
+        // นับการอบรม
+        let trains = { preceptor: 0, clinical: 0, mentor: 0, successor: 0 };
+
+        nursesData.forEach(n => {
+            if(levels[n.level] !== undefined) levels[n.level]++;
+            if(n.preceptor) trains.preceptor++;
+            if(n.clinical) trains.clinical++;
+            if(n.mentor) trains.mentor++;
+            if(n.successor) trains.successor++;
+        });
+
+        return { levels, trains };
+    }
+
+    function initCharts() {
+        const data = getChartData();
+        
+        // กราฟสมรรถนะ
+        const ctxComp = document.getElementById('compChart').getContext('2d');
+        compChartInstance = new Chart(ctxComp, {
+            type: 'doughnut',
+            data: {
+                labels: ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 4 (>10 ปี)', 'Level 5'],
+                datasets: [{
+                    data: Object.values(data.levels),
+                    backgroundColor: ['#ffb6c1', '#ffd1dc', '#ffdfba', '#b5e48c', '#a2d2ff', '#cdb4db'],
+                    borderWidth: 2, borderColor: '#ffffff'
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // กราฟอบรม
+        const ctxTrain = document.getElementById('trainingChart').getContext('2d');
+        trainChartInstance = new Chart(ctxTrain, {
+            type: 'bar',
+            data: {
+                labels: ['Preceptor', 'ครูคลินิก', 'Mentor', 'Successor'],
+                datasets: [{
+                    label: 'จำนวน (คน)',
+                    data: [data.trains.preceptor, data.trains.clinical, data.trains.mentor, data.trains.successor],
+                    backgroundColor: ['#a2d2ff', '#ffc8dd', '#b5e48c', '#fcf6bd'],
+                    borderRadius: 10
+                }]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true, max: 25 } }, plugins: { legend: { display: false } } }
+        });
+    }
+
+    function refreshCharts() {
+        const data = getChartData();
+        compChartInstance.data.datasets[0].data = Object.values(data.levels);
+        compChartInstance.update();
+        
+        trainChartInstance.data.datasets[0].data = [data.trains.preceptor, data.trains.clinical, data.trains.mentor, data.trains.successor];
+        trainChartInstance.update();
+    }
+
+    // 5. การจัดการ Modal
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = "none";
+    }
+
+    // แสดงรายชื่อคนอบรม
+    function showTrainingList(type, title) {
+        document.getElementById('listModalTitle').innerText = title;
+        const body = document.getElementById('listModalBody');
+        body.innerHTML = '';
+        
+        const filtered = nursesData.filter(n => n[type] === true);
+        
+        if(filtered.length === 0) {
+            body.innerHTML = '<p style="text-align:center; color:#aaa;">ไม่มีผู้ผ่านการอบรมในหมวดนี้</p>';
+        } else {
+            filtered.forEach((n, idx) => {
+                body.innerHTML += `<div class="modal-list-item">${idx + 1}. 👩‍⚕️ ${n.name} <span style="font-size:12px; color:#aaa;">(${n.level})</span></div>`;
+            });
+        }
+        document.getElementById('listModal').style.display = "flex";
+    }
+
+    // เปิดฟอร์มแก้ไข
+    function openEditModal(id) {
+        const nurse = nursesData.find(n => n.id === id);
+        if(!nurse) return;
+
+        document.getElementById('editId').value = nurse.id;
+        document.getElementById('editName').value = nurse.name;
+        document.getElementById('editLevel').value = nurse.level;
+        document.getElementById('editStatus').value = nurse.status;
+        
+        document.getElementById('chkPreceptor').checked = nurse.preceptor;
+        document.getElementById('chkClinical').checked = nurse.clinical;
+        document.getElementById('chkMentor').checked = nurse.mentor;
+        document.getElementById('chkSuccessor').checked = nurse.successor;
+
+        document.getElementById('editModal').style.display = "flex";
+    }
+
+    // บันทึกการแก้ไข
+    function saveEdit(e) {
+        e.preventDefault();
+        const id = parseInt(document.getElementById('editId').value);
+        const index = nursesData.findIndex(n => n.id === id);
+        
+        if(index !== -1) {
+            nursesData[index].level = document.getElementById('editLevel').value;
+            nursesData[index].status = document.getElementById('editStatus').value;
+            nursesData[index].preceptor = document.getElementById('chkPreceptor').checked;
+            nursesData[index].clinical = document.getElementById('chkClinical').checked;
+            nursesData[index].mentor = document.getElementById('chkMentor').checked;
+            nursesData[index].successor = document.getElementById('chkSuccessor').checked;
+
+            // บันทึกลง LocalStorage
+            localStorage.setItem('nursesData_app', JSON.stringify(nursesData));
+            
+            // อัปเดตหน้าจอ
+            renderTable();
+            updateDashboardCards();
+            refreshCharts();
+            closeModal('editModal');
+            alert('🎉 บันทึกการแก้ไขข้อมูลสำเร็จแล้วค่ะ!');
+        }
+    }
+
+    // ปิด Modal เมื่อคลิกพื้นที่ว่างข้างนอก
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('listModal')) closeModal('listModal');
+        if (event.target == document.getElementById('editModal')) closeModal('editModal');
+    }
+
+    // เริ่มทำงานเมื่อเปิดหน้าเว็บ
+    window.onload = initApp;
+</script>
+
+</body>
+</html>
